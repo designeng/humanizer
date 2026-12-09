@@ -24,7 +24,7 @@ def _p(code: str, regex: str, hint: str, weight: float = 1.0) -> Pattern:
     return Pattern(code, re.compile(regex, I), hint, weight)
 
 
-PATTERNS: list[Pattern] = [
+PATTERNS_RU: list[Pattern] = [
     # Вводная вода
     _p("filler", r"\b(?:стоит|важно|следует|необходимо|нужно|хочется|хотелось бы)\s+"
        r"(?:отметить|подчеркнуть|упомянуть|учитывать|понимать|помнить|сказать)\b",
@@ -71,9 +71,52 @@ PATTERNS: list[Pattern] = [
        r"(?: какие-либо)? вопросы|не стесняйтесь|удачи в|отличный вопрос)\b", "хвост чат-бота — удалить", 3),
 ]
 
+PATTERNS_EN: list[Pattern] = [
+    # Filler
+    _p("filler", r"\b(?:it(?:'s| is) (?:worth|important|crucial|essential|vital|key) (?:noting|to note|to mention|to remember|to understand|to keep in mind)"
+       r"|it should be (?:noted|mentioned|emphasized)|(?:please )?note that|needless to say|it goes without saying)\b(?: that)?",
+       "filler opener — delete", 2),
+    _p("filler", r"\bin today(?:'s|’s) (?:fast-paced |digital |modern |ever-changing )*(?:world|landscape|era|age)\b", "«in today's world» — delete", 2),
+    _p("filler", r"\blet(?:'s|’s) (?:dive|delve|explore|take a (?:closer )?look|break (?:it|this) down)\b", "«let's dive in» — start with the point", 1.5),
+    _p("filler", r"\b(?:in conclusion|in summary|to sum up|to summarize|all in all|in a nutshell)\b", "template wrap-up", 1.5),
+    # Bureaucratic / inflated
+    _p("bureau", r"\b(?:utili[sz]\w*|leverag\w*|facilitat\w*|commenc\w*)\b", "«utilize/leverage/facilitate» — use, take, help, start", 1.5),
+    _p("bureau", r"\b(?:in order to|due to the fact that|owing to the fact that|in the event that|at this point in time|"
+       r"at the present time|for the purpose of|with regard to|with respect to|prior to|subsequent to|in the process of)\b",
+       "wordy phrase — simplify (to, because, if, now, about, before, after)", 1.5),
+    _p("bureau", r"\b(?:has|have|had) the (?:ability|capability|capacity) to\b|\b(?:is|are) able to\b", "«has the ability to» — «can»", 1),
+    _p("bureau", r"\ba (?:number|variety|multitude|plethora) of\b", "«a number of» — «several», «many», or the exact number", 1),
+    _p("bureau", r"\b(?:serves|serve|acts|act|stands|stand) as (?:a|an|the)\b", "«serves as» — «is»", 1.5),
+    _p("bureau", r"\b(?:boasts?|features|offers) (?:a|an)\b", "«boasts a» — «has»", 1),
+    # Academic
+    _p("academic", r"\bin the (?:context|realm|domain|world) of\b", "«in the context of» — «in», «for»", 1.5),
+    _p("academic", r"\b(?:delve|delves|delving|tapestry|testament|multifaceted|intricate|nuanced|holistic|paramount|pivotal)\b", "typical LLM word — use a plain one", 2),
+    _p("academic", r"\b(?:is|are|was|were|been|being) (?:often |commonly |widely )?(?:[a-z]+ed|built|made|done|seen|run|used|given|shown|written)\s+by\b",
+       "passive voice — name the actor", 0.7),
+    # Hype
+    _p("hype", r"\bplays? an? (?:crucial|key|pivotal|vital|significant|important|critical|essential) role\b", "«plays a crucial role» — cliché", 2),
+    _p("hype", r"\ba wide (?:range|array|variety|spectrum) of\b", "«a wide range of» — be specific", 2),
+    _p("hype", r"\b(?:powerful|robust|seamless(?:ly)?|cutting-edge|game-chang\w*|revolutioni[sz]\w*|revolutionary|comprehensive|"
+       r"state-of-the-art|best-in-class|world-class|elegant|effortless(?:ly)?|unparalleled|groundbreaking|transformative)\b",
+       "promotional adjective — a fact instead of a judgement", 1.5),
+    _p("hype", r"\b(?:unlock|empower|streamline|supercharge|elevate|harness)\w*\b", "marketing verb — say what actually happens", 1.5),
+    _p("hype", r"\bnot (?:just|only|merely) [^.!?\n]{1,60}?[,;—–-]\s*(?:but|it(?:'s|’s| is))\b", "«not just X, but Y» construction", 2),
+    _p("hype", r"\b(?:flexible|reliable|efficient|scalable|user-friendly|easy-to-use|lightweight)\b", "evaluative adjective — needs a fact", 0.5),
+    # Connectors
+    _p("connector", r"(?:^|[.!?]\s+)(?:moreover|furthermore|additionally|in addition|besides|also|that said|"
+       r"on top of that|what(?:'s|’s) more),?(?=\s)", "sentence-opening connector — usually redundant", 0.7),
+    # Chatbot tails
+    _p("chatbot", r"\b(?:i hope (?:this|that|it) helps|hope this helps|let me know if|feel free to|don(?:'|’)t hesitate to|"
+       r"great question|happy (?:coding|to help)|as an ai\b|certainly!|absolutely!|good luck with)", "chatbot tail — delete", 3),
+]
+
+PATTERNS = {"ru": PATTERNS_RU, "en": PATTERNS_EN}
+
 EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF☀-➿⭐✅]")
 BOLD_RE = re.compile(r"\*\*[^*\n]+\*\*")
 WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё][\w-]*")
+NOMINAL_EN_RE = re.compile(r"\b[a-z]{4,}(?:tion|sion|ment|ness|ance|ence)s?\b", I)
+EMDASH_RE = re.compile(r"—|(?<=\w) -- ")
 NOMINAL_RE = re.compile(r"\b[а-яё]{4,}(?:ние|ния|нию|нием|нии|ний|ция|ции|цию|цией|ций)\b", I)
 REFLEXIVE_RE = re.compile(r"\b[а-яё]{3,}(?:ется|ются|ится|ятся|ался|алась|алось|ались)\b", I)
 # 3+ подряд слов в форме родительного падежа существительного: «проверку поведения приложения выполнения»
@@ -128,10 +171,10 @@ def sentences(text: str) -> list[str]:
     return out
 
 
-def analyze(text: str) -> Report:
+def analyze(text: str, lang: str = "ru") -> Report:
     prose = PLACEHOLDER_RE.sub(" ", text)
     findings: list[Finding] = []
-    for p in PATTERNS:
+    for p in PATTERNS[lang]:
         for m in p.regex.finditer(prose):
             frag = m.group(0).lstrip(".!? \n")
             findings.append(Finding(p.code, frag, p.hint, p.weight, m.start()))
@@ -144,27 +187,33 @@ def analyze(text: str) -> Report:
     if len(bolds) > max(2, n_words // 80):
         findings.append(Finding("format", f"{len(bolds)} выделений жирным", "слишком много жирного", 1.5, 0))
 
-    for m in GENITIVE_CHAIN_RE.finditer(prose):
-        findings.append(Finding("academic", m.group(0), "цепочка существительных — разбить, заменить глаголом", 1.5, m.start()))
+    if lang == "ru":
+        for m in GENITIVE_CHAIN_RE.finditer(prose):
+            findings.append(Finding("academic", m.group(0), "цепочка существительных — разбить, заменить глаголом", 1.5, m.start()))
+    else:
+        dashes = len(EMDASH_RE.findall(prose)) * 100 / n_words
+        if n_words >= 40 and dashes > 1.2:
+            findings.append(Finding("format", f"{dashes:.1f} em dashes per 100 words", "too many em dashes — use commas, periods, parentheses", 2, 0))
 
     sents = sentences(prose)
     lens = [len(WORD_RE.findall(s)) for s in sents]
     for s, n in zip(sents, lens):
         if n > LONG_SENTENCE:
-            findings.append(Finding("rhythm", s[:50] + "…", f"длинное предложение ({n} слов) — разбить", 1.5,
+            findings.append(Finding("rhythm", s[:50] + "…", (f"длинное предложение ({n} слов) — разбить" if lang == "ru" else f"long sentence ({n} words) — split"), 1.5,
                                     prose.find(s)))
     avg = statistics.mean(lens) if lens else 0.0
     cv = statistics.pstdev(lens) / avg if len(lens) > 1 and avg else 0.0
     if len(lens) >= 5 and cv < 0.35:
-        findings.append(Finding("rhythm", f"CV={cv:.2f}", "предложения одинаковой длины — сделать ритм разнообразнее", 3, 0))
+        findings.append(Finding("rhythm", f"CV={cv:.2f}", ("предложения одинаковой длины — сделать ритм разнообразнее" if lang == "ru" else "uniform sentence length — vary the rhythm"), 3, 0))
 
-    nominal = len(NOMINAL_RE.findall(prose)) * 100 / n_words
-    if n_words >= 40 and nominal > 7:
-        findings.append(Finding("bureau", f"{nominal:.1f} на 100 слов", "много отглагольных существительных — заменить глаголами", 2, 0))
-    reflexive = len(REFLEXIVE_RE.findall(prose)) * 100 / n_words
+    nominal_re, nominal_limit = (NOMINAL_RE, 7) if lang == "ru" else (NOMINAL_EN_RE, 9)
+    nominal = len(nominal_re.findall(prose)) * 100 / n_words
+    if n_words >= 40 and nominal > nominal_limit:
+        findings.append(Finding("bureau", f"{nominal:.1f} на 100 слов", ("много отглагольных существительных — заменить глаголами" if lang == "ru" else "many nominalizations — use verbs"), 2, 0))
+    reflexive = len(REFLEXIVE_RE.findall(prose)) * 100 / n_words if lang == "ru" else 0.0
     connectors = sum(1 for f in findings if f.code == "connector")
     if connectors >= 3:
-        findings.append(Finding("connector", f"{connectors} связок", "слишком много связок «кроме того/также»", 1.5, 0))
+        findings.append(Finding("connector", f"{connectors} connectors", "слишком много связок «кроме того/также»" if lang == "ru" else "too many connectors (moreover/additionally)", 1.5, 0))
 
     findings.sort(key=lambda f: f.start)
     density = sum(f.weight for f in findings) * 100 / n_words

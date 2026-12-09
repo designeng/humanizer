@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import llm
 from .detector import analyze
+from .lang import detect
 from .pipeline import humanize
 from .protect import protect
 
@@ -20,8 +21,9 @@ def _read(path: str | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="humanize", description="Делает AI-текст на русском естественнее.")
+    ap = argparse.ArgumentParser(prog="humanize", description="Делает AI-текст (русский или английский) естественнее.")
     ap.add_argument("file", nargs="?", help="входной файл (по умолчанию stdin)")
+    ap.add_argument("--lang", choices=["auto", "ru", "en"], default="auto", help="язык текста (по умолчанию определяется сам)")
     ap.add_argument("--analyze", action="store_true", help="только показать найденные признаки")
     ap.add_argument("--rules-only", action="store_true", help="без LLM, только правила")
     ap.add_argument("--model", default=llm.DEFAULT_MODEL, help=f"модель Ollama (по умолчанию {llm.DEFAULT_MODEL})")
@@ -35,12 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     text = _read(args.file)
 
     if args.analyze:
-        print(analyze(protect(text).text).format())
+        lang = detect(text) if args.lang == "auto" else args.lang
+        print(analyze(protect(text).text, lang).format())
         return 0
 
     try:
         res = humanize(text, use_llm=not args.rules_only, model=args.model,
-                       host=args.host, temperature=args.temperature)
+                       host=args.host, temperature=args.temperature, lang=args.lang)
     except llm.LLMError as e:
         print(f"Ошибка: {e}\nПодсказка: запустите `ollama serve` и `ollama pull {args.model}` "
               f"или используйте --rules-only.", file=sys.stderr)

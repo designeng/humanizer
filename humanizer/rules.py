@@ -78,15 +78,65 @@ def _apply(pattern: re.Pattern, repl, text: str) -> str:
     return pattern.sub(sub, text)
 
 
-def typography(text: str) -> str:
-    text = re.sub(r"(?<=[\wа-яё)»])\s+[-–]\s+(?=[\wа-яё(«])", " — ", text, flags=I)  # дефис как тире
+def typography(text: str, lang: str = "ru") -> str:
+    if lang == "ru":
+        text = re.sub(r"(?<=[\wа-яё)»])\s+[-–]\s+(?=[\wа-яё(«])", " — ", text, flags=I)  # дефис как тире
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r" +([,.;:!?])", r"\1", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text
 
 
-def apply_rules(text: str) -> str:
+# ---- English ----
+_INTRO_EN = re.compile(
+    r"(?P<pre>^|(?<=[.!?…])\s+|(?<=\n))(?P<intro>"
+    r"it(?:'s|’s| is) (?:worth|important|crucial|essential|vital) (?:noting|to note|to mention|to remember|to understand),? that,?\s+"
+    r"|it should be (?:noted|mentioned),? that,?\s+"
+    r"|(?:please )?note that,?\s+|needless to say,?\s+|it goes without saying(?: that)?,?\s+"
+    r"|in today(?:'s|’s) (?:fast-paced |digital |modern )*(?:world|landscape|era),?\s+"
+    r"|(?:moreover|furthermore|additionally|in addition|what(?:'s|’s) more|on top of that),\s+"
+    r")(?P<next>\w|⟦)",
+    I | re.M,
+)
+
+_CHATBOT_SENT_EN = re.compile(
+    r"[^.!?\n]*\b(?:i hope (?:this|that|it) helps|hope this helps|let me know if|feel free to|don(?:'|’)t hesitate to"
+    r"|great question|happy (?:coding|to help)|good luck with)\b[^.!?\n]*[.!?]+\s*",
+    I,
+)
+
+_REPLACEMENTS_EN: list[tuple[re.Pattern, str | Callable[[re.Match], str]]] = [
+    (re.compile(r"\butili[sz]ation\b", I), "use"),
+    (re.compile(r"\butili[sz]es\b", I), "uses"),
+    (re.compile(r"\butili[sz](?:ed)\b", I), "used"),
+    (re.compile(r"\butili[sz]ing\b", I), "using"),
+    (re.compile(r"\butili[sz]e\b", I), "use"),
+    (re.compile(r"\bin order to\b", I), "to"),
+    (re.compile(r"\b(?:due|owing) to the fact that\b", I), "because"),
+    (re.compile(r"\bin the event that\b", I), "if"),
+    (re.compile(r"\bat this point in time\b", I), "now"),
+    (re.compile(r"\bat the present time\b", I), "now"),
+    (re.compile(r"\bfor the purpose of\b", I), "for"),
+    (re.compile(r"\bprior to\b", I), "before"),
+    (re.compile(r"\bsubsequent to\b", I), "after"),
+    (re.compile(r"\bwith regard to\b", I), "about"),
+    (re.compile(r"\ba number of\b", I), "several"),
+    (re.compile(r"\b(?:has|have) the (?:ability|capability) to\b", I), "can"),
+    (re.compile(r"\b(?:is|are) able to\b", I), "can"),
+    (re.compile(r"\bcommenc(?:e|es|ed|ing)\b", I),
+     lambda m: {"commence": "start", "commences": "starts", "commenced": "started", "commencing": "starting"}[m.group(0).lower()]),
+]
+
+
+def apply_rules(text: str, lang: str = "ru") -> str:
+    if lang == "en":
+        text = _CHATBOT_SENT_EN.sub("", text)
+        text = _EMOJI.sub("", text)
+        text = _INTRO_EN.sub(lambda m: m.group("pre") + m.group("next").upper(), text)
+        for pat, repl in _REPLACEMENTS_EN:
+            text = _apply(pat, repl, text)
+        text = typography(text, "en")
+        return "\n".join(line.rstrip() for line in text.splitlines()).strip() + "\n"
     text = _CHATBOT_SENT.sub("", text)
     text = _EMOJI.sub("", text)
     text = _INTRO.sub(lambda m: m.group("pre") + m.group("next").upper(), text)
