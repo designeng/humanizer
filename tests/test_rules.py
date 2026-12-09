@@ -28,7 +28,8 @@ class RulesTest(unittest.TestCase):
                          "Чтобы начать, сейчас нужен ключ.")
 
     def test_typography_dash(self):
-        self.assertEqual(self.r("Kafka - это брокер."), "Kafka — это брокер.")
+        self.assertEqual(self.r("Kafka - это брокер."), "Kafka – это брокер.")
+        self.assertEqual(self.r("Kafka — это брокер."), "Kafka – это брокер.")
 
     def test_code_protected(self):
         src = "Стоит отметить, что `данный_флаг - true` и ```\nосуществить()\n```"

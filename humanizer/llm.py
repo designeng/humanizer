@@ -17,6 +17,7 @@ SYSTEM_PROMPT = """Ты — опытный технический редакто
 
 Правила:
 - Сохрани весь смысл и все факты. Ничего не добавляй от себя, не выдумывай примеры и цифры.
+- Не используй длинное тире «—», только короткое «–».
 - Метки вида ⟦0⟧, ⟦1⟧ — это код и ссылки. Оставь каждую метку ровно один раз, на своём месте, без изменений.
 - Термины, названия технологий, команды, числа и единицы измерения не меняй. Английские термины \
 (например, Runtime Evaluation, runtime exceptions) оставляй по-английски, не переводи.
@@ -67,7 +68,7 @@ Prefer active voice and verbs over nominalizations.
 with the concrete fact already present in the text. Avoid LLM tells: "delve", "tapestry", "landscape", \
 "unlock", "elevate", "not just X, but Y".
 - Vary sentence length: mix short and long. Do not start several sentences the same way. \
-Use few em dashes; prefer commas, periods or parentheses.
+Never use the long em dash (—); use the short en dash (–), a comma or parentheses instead.
 - Do not overuse lists or bold. If a list of short items reads better as a paragraph, make it a paragraph. \
 Keep the heading structure.
 - Use correct, natural English. The text must not get noticeably longer; usually it gets shorter.

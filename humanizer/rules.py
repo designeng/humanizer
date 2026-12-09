@@ -80,7 +80,8 @@ def _apply(pattern: re.Pattern, repl, text: str) -> str:
 
 def typography(text: str, lang: str = "ru") -> str:
     if lang == "ru":
-        text = re.sub(r"(?<=[\wа-яё)»])\s+[-–]\s+(?=[\wа-яё(«])", " — ", text, flags=I)  # дефис как тире
+        text = re.sub(r"(?<=[\wа-яё)»])\s+-\s+(?=[\wа-яё(«])", " – ", text, flags=I)  # дефис как тире
+    text = text.replace("—", "–")  # длинное тире заменяем на короткое
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r" +([,.;:!?])", r"\1", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
