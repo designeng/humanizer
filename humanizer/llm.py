@@ -48,6 +48,46 @@ EXAMPLE_OUT = """Redis в веб-разработке чаще всего бер
 от этого заметно ускоряются. Умеет он и многое другое."""
 
 
+SYSTEM_PROMPT_EN = """You are an experienced technical editor. You are given an English technical text \
+written by an AI. Rewrite it the way a human engineer would write for colleagues: \
+clear, direct, no corporate fluff or marketing.
+
+Rules:
+- Keep all meaning and facts. Add nothing of your own; do not invent examples or numbers.
+- Markers like ⟦0⟧, ⟦1⟧ stand for code and links. Keep each marker exactly once, in place, unchanged.
+- Do not change terms, product names, commands, numbers or units. Do not translate anything.
+- Do not drop list items or meaningful details, even minor ones. Cut only filler.
+- Keep the narrator's person: do not add "we" or "I" if the original has none.
+- Remove filler: "it's worth noting that", "it is important to understand", "in today's world", \
+"let's dive in", "in conclusion", polite chatbot tails ("I hope this helps", "feel free to ask").
+- Replace inflated words with plain ones: "utilize/leverage" → "use", "facilitate" → "help", \
+"in order to" → "to", "due to the fact that" → "because", "serves as" → "is", "boasts" → "has". \
+Prefer active voice and verbs over nominalizations.
+- Drop hype ("powerful", "robust", "seamless", "plays a crucial role", "a wide range of") or replace it \
+with the concrete fact already present in the text. Avoid LLM tells: "delve", "tapestry", "landscape", \
+"unlock", "elevate", "not just X, but Y".
+- Vary sentence length: mix short and long. Do not start several sentences the same way. \
+Use few em dashes; prefer commas, periods or parentheses.
+- Do not overuse lists or bold. If a list of short items reads better as a paragraph, make it a paragraph. \
+Keep the heading structure.
+- Use correct, natural English. The text must not get noticeably longer; usually it gets shorter.
+
+Reply with the rewritten text only, no explanations, no preamble."""
+
+EXAMPLE_IN_EN = """It's worth noting that Redis is a powerful and flexible tool that plays a crucial role \
+in modern web development. This technology allows developers to effectively leverage caching in order to \
+significantly improve application performance. Moreover, Redis boasts a wide range of features. \
+I hope this helps!"""
+
+EXAMPLE_OUT_EN = """Redis is mostly used for caching in web apps, and it makes them noticeably faster. \
+It does plenty of other things too."""
+
+PROMPTS = {
+    "ru": (SYSTEM_PROMPT, EXAMPLE_IN, EXAMPLE_OUT, "Что в этом тексте особенно выдаёт нейросеть:", "Текст:"),
+    "en": (SYSTEM_PROMPT_EN, EXAMPLE_IN_EN, EXAMPLE_OUT_EN, "What in this text especially gives away an AI:", "Text:"),
+}
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -74,17 +114,17 @@ def _chat(messages: list[dict], model: str, host: str, temperature: float, timeo
 
 
 def rewrite(text: str, hints: list[str], *, model: str = DEFAULT_MODEL, host: str = DEFAULT_HOST,
-            temperature: float = 0.6, timeout: float = 600, extra: str = "") -> str:
+            temperature: float = 0.6, timeout: float = 600, extra: str = "", lang: str = "ru") -> str:
+    system, ex_in, ex_out, hint_title, text_title = PROMPTS[lang]
     user = text
     if hints:
-        user = ("Что в этом тексте особенно выдаёт нейросеть:\n- " + "\n- ".join(hints[:25])
-                + "\n\nТекст:\n" + text)
+        user = (hint_title + "\n- " + "\n- ".join(hints[:25]) + "\n\n" + text_title + "\n" + text)
     if extra:
         user += "\n\n" + extra
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": EXAMPLE_IN},
-        {"role": "assistant", "content": EXAMPLE_OUT},
+        {"role": "system", "content": system},
+        {"role": "user", "content": ex_in},
+        {"role": "assistant", "content": ex_out},
         {"role": "user", "content": user},
     ]
     return _chat(messages, model, host, temperature, timeout)
